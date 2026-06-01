@@ -1,5 +1,43 @@
 # Changelog
 
+## [1.3.0] - 2026-06-01
+
+### Added — Widget-level Test (integration_test + Patrol templates) 🎯
+
+Em giờ tap được Flutter widget by KEY/TEXT/TYPE — KHÔNG cần coordinate fragile.
+
+**New templates** (`runtime/patrol-templates/`):
+- `integration-test-plain.dart.template` — Mode 🥈 SAFE (no native config)
+- `audit-screen.dart.template` — Mode 🥇 Patrol full (native + widget)
+- `test_driver.dart.template` — Driver entrypoint
+- `README.md` — full setup guide
+
+**New scripts** (`runtime/scripts/`):
+- `setup-integration-test.sh` — bootstrap integration_test in target project
+- `run-integration-test.sh` — run widget test on simulator
+
+**New CI templates** (`runtime/ci-templates/`):
+- `github-actions-audit.yml.template` — 3-job workflow:
+  - Static audit (every PR, fast)
+  - Runtime audit iOS Simulator (post-static)
+  - Firebase Test Lab Android device matrix (PR only)
+
+### Verified end-to-end on itg-mobile
+
+- ✅ patrol_cli 3.8.0 installed globally
+- ✅ Added `integration_test` + `patrol: ^3.13.0` to pubspec
+- ✅ Created `integration_test/audit_demo_test.dart`
+- ✅ Test PASSED: found 41 Text widgets in real production app
+- ✅ KHÔNG modify native iOS/Android config — production-safe
+
+### Findings from runtime test
+- 🔴 Sensitive info trong `print()`: JWT token + Bearer plain text → propose new rule `code-quality.no-print-with-token`
+- 🟡 Bearer token với exp=4932764239 (~2126) — không expire, security concern
+- 📡 Multi-API parallel pattern observed
+
+### Demo report
+- `reports/2026-06-01/itg-mobile/_integration-test-demo.md`
+
 ## [1.2.0] - 2026-05-28
 
 ### Added — Runtime Audit Layer 🚀
