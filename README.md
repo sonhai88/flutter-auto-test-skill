@@ -6,7 +6,7 @@
 
 **Verify Figma fidelity · Design system compliance · Architecture rules** — tất cả qua một Claude Code skill học từ feedback của anh và sắc bén hơn sau mỗi audit.
 
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](./CHANGELOG.md)
 [![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)](https://flutter.dev)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-D97757?logo=anthropic)](https://docs.anthropic.com/en/docs/claude-code/skills)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](#license)
@@ -257,6 +257,56 @@ cd ~/.claude/skills/flutter-auto-test/runtime/scripts
 → Đây là **value proposition** của runtime layer.
 
 Xem [demo report đầy đủ](./reports/2026-05-28/itg-mobile/_runtime-demo.md).
+
+---
+
+## 🆕 v1.4.0 — Deep Visual Audit (10 design rules)
+
+Em CATCH 19+ design issues thay vì chỉ hardcode color. Áp dụng iOS HIG, Material Design, WCAG 2.2 AA.
+
+### 10 visual rules em check
+
+| Rule | Catch |
+|---|---|
+| 🌈 **Contrast WCAG 2.2 AA** | Text < 4.5:1 contrast → fail accessibility |
+| 👆 **Touch target size** | Button < 44pt iOS / 48dp Android → mis-tap |
+| 🎯 **Typography hierarchy** | Cùng weight+size cho khác role → no scan-ability |
+| 🎨 **Color semantic mapping** | Random red/green cho non-semantic content |
+| 🔄 **UX flow anti-patterns** | Rate dialog too soon, raw error text leaked |
+| 🔗 **Content preview** | Raw URL, no file icon, mid-word truncate |
+| 🕐 **Time format locale** | MM/DD ambiguous, no "yesterday" relative |
+| 📊 **State coverage visual** | Empty/error/loading quality |
+| ⚡ **Active state affordance** | Selected item weak signal |
+| 🌙 **Dark mode coverage** | Hardcode white bg → chói buổi tối |
+
+### Real bugs em catch trên itg-mobile chat list (19 findings)
+
+🔴 **5 CRITICAL**:
+- iOS rate dialog hiện ngay cold launch staging
+- 3 WCAG contrast FAIL (yellow/green/blue badge + white text)
+- Status badge color không semantic (random red=critical? green=success? cho user-defined)
+- Filter chips touch target 20pt (below iOS HIG 44pt)
+- URL trong message = raw text truncate mid-word
+
+🟡 **8 SHOULD FIX**: typography hierarchy, time format ambiguous, weak active state, async layout, etc.
+
+✅ **Confirmed**: itg-mobile KHÔNG support dark mode (test xcrun simctl appearance dark → app vẫn white)
+
+📄 Xem [audit report đầy đủ](./reports/2026-06-01/itg-mobile/_deep-visual-audit-chat-list.md)
+
+### So với static audit cũ
+
+| Aspect | Static v1.0 | Visual v1.4 |
+|---|---|---|
+| Hardcode color | ✅ | ✅ |
+| WCAG contrast | ❌ | ✅ |
+| Touch target HIG | ❌ | ✅ |
+| UX flow (rate dialog timing, error text) | ❌ | ✅ |
+| Typography hierarchy | ❌ | ✅ |
+| Time format locale | ❌ | ✅ |
+| Dark mode | ❌ | ✅ |
+| URL preview quality | ❌ | ✅ |
+| Per screen findings | ~20 hardcode | **+ 15 design issues** |
 
 ---
 

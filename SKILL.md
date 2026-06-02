@@ -17,12 +17,14 @@ Skill thay thế 70% workload tester thật cho Flutter project — **STATIC + R
 - **States coverage** (static): code có handle loading/error/empty không
 
 ### RUNTIME (cần iOS Simulator / Android Emulator booted)
-- **Visual Figma drift**: screenshot vs Figma spec — vision-based diff
+- **Deep Visual Audit (v1.4 — 10 rules)**: WCAG contrast, touch target, typography hierarchy, color semantic, UX flow anti-patterns, content preview, time format, state coverage, active state, dark mode coverage
+- **Visual Figma drift**: screenshot vs Figma spec — vision-based diff với element matching
 - **Runtime exceptions**: parse Flutter log → catch RenderFlex overflow, setState after dispose, PlatformException
 - **States coverage (runtime)**: trigger thật loading/error/empty state, verify render đúng
 - **Deep link validation**: test URL routing không crash với invalid params
 - **Push notification handling**: fake APNs payload, test foreground/background/killed state
 - **Edge case status bar**: low-battery, bad-signal scenarios
+- **Widget-level tap (v1.3)**: integration_test + Patrol templates cho click button by Key/Text
 
 **Self-improving**: mỗi lần audit học từ feedback anh → false-positive database + pattern lifecycle.
 

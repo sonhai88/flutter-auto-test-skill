@@ -1,5 +1,50 @@
 # Changelog
 
+## [1.4.0] - 2026-06-01
+
+### Added — Deep Visual Audit (10 design rules) 🎨
+
+Em giờ catch 19+ design issues thay vì chỉ hardcode color. Áp dụng iOS HIG, Material Design, WCAG 2.2 AA standards.
+
+**Visual rules library** (`runtime/rules/visual/`):
+- `01-accessibility-contrast.md` — WCAG 4.5:1 / 3:1 thresholds
+- `02-touch-target-size.md` — iOS 44pt / Material 48dp
+- `03-typography-hierarchy.md` — Same weight + size anti-pattern
+- `04-color-semantic-mapping.md` — Random red/green for non-semantic
+- `05-ux-flow-anti-patterns.md` — Rate dialog too soon, raw error text
+- `06-content-preview.md` — Raw URL, no file icon, mid-word truncate
+- `07-time-format-locale.md` — MM/DD ambiguous, no relative time
+- `08-state-coverage-visual.md` — Empty/error/loading state quality
+- `09-active-state-affordance.md` — Selected item weak signal
+- `10-dark-mode-coverage.md` — Hardcode white bg detection
+
+**New check orchestrator**:
+- `runtime/checks/13-deep-visual-audit.md` — apply 10 rules on screenshot
+
+**New prompt**:
+- `runtime/prompts/figma-fidelity-engine.md` — end-to-end Figma URL → app diff
+
+### Real demo on itg-mobile chat list
+
+Em audit 1 screen catch **19 design issues** (vs 4-5 static audit cũ chỉ catch hardcode):
+
+🔴 CRITICAL (5):
+1. iOS rate dialog hiện cold launch trên STAGING build
+2. Status badge color KHÔNG semantic (random red/green/yellow/blue)
+3. WCAG contrast FAIL (yellow+white 1.7:1, green+white 2.1:1, blue+white 2.4:1)
+4. URL preview = raw text "https://stg.lgram.jp/instagram/form-..."
+5. Filter chips touch target ~20pt (below iOS 44pt minimum)
+
+🟡 SHOULD FIX (8): typography hierarchy, time format ambiguous,
+   active state weak, search bar layout asymmetric, etc.
+
+💡 NICE TO HAVE (6): online status, skeleton loading, empty/error state
+
+✅ DARK MODE CONFIRMED FAIL: iOS đã ở dark mode, app vẫn hardcode white bg
+
+### Report
+`reports/2026-06-01/itg-mobile/_deep-visual-audit-chat-list.md`
+
 ## [1.3.0] - 2026-06-01
 
 ### Added — Widget-level Test (integration_test + Patrol templates) 🎯
