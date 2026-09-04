@@ -2,11 +2,13 @@
 
 # 🔍 flutter-auto-test-skill
 
-### AI auditor cho Flutter — thay thế 70% workload tester
+### AI auditor cho Flutter — STATIC + RUNTIME, thay 70% workload tester, catch bug mà `flutter analyze` thề là không có
 
-**Verify Figma fidelity · Design system compliance · Architecture rules** — tất cả qua một Claude Code skill học từ feedback của anh và sắc bén hơn sau mỗi audit.
+**Đọc code · Bật app trên simulator thật · Screenshot · Tap · Đọc log · Diff Figma từng pixel.** Static bắt hardcode color, architecture, icons. Runtime bắt cái static mù: render drift, exception lúc chạy, deep-link chết, **và API contract lệch giữa dev↔staging** — thứ mà code sạch + spec đúng vẫn giấu. Mỗi audit học từ feedback của anh → sắc hơn, ít false-positive hơn sau mỗi lần.
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](./CHANGELOG.md)
+> *"`flutter analyze`: No issues found." — và app vẫn gọi sai backend. Skill này tồn tại cho đúng khoảnh khắc đó.*
+
+[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](./CHANGELOG.md)
 [![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)](https://flutter.dev)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-D97757?logo=anthropic)](https://docs.anthropic.com/en/docs/claude-code/skills)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](#license)
@@ -78,7 +80,28 @@ Trước khi build skill, em bóc tách workload tester mobile thành **26 đầ
 
 | # | Việc | AI thay được? | Cần gì |
 |---|---|---|---|
-| 9 | Visual regression (1 button lệch 2px) | ✅ 95% | Golden + Percy / Applitools |
+| 9 | Visual regression (1 button lệch 2px) | ✅ 95% | **Có sẵn từ v2.0** — `image-diff.py` + pixel baseline |
+
+**v2.0 — regression suite**: case audit sinh ra không còn chết theo session. Lưu vào
+`suite/<project>/<Screen>.yaml`, chạy lại 1 lệnh:
+
+```bash
+runtime/scripts/run-suite.sh itg-mobile            # replay toàn bộ, ~0 token ảnh
+runtime/scripts/run-suite.sh itg-mobile --only UI-01 --update-baseline
+```
+
+```
+✅ LG-01    logic   PASS    Bật 自動確認 → nút Lưu enable
+🔴 UI-02    visual  DRIFT   Empty state
+      diff 4.312% (allow ≤1.0%)
+        ▸ region 600×112 @ (0,384) — 3.9% of frame
+        → xem: ~/.flutter-auto-test/artifacts/…-diff.png
+**UserInfoTab**: ✅PASS 4  🔴DRIFT 1   🆕 REGRESSION: UI-02
+```
+
+Verdict bằng **số + vùng**, không phải cảm giác: model chỉ mở ảnh khi có DRIFT.
+Màn còn animate ra `UNSTABLE` thay vì DRIFT giả. Trend so với lần chạy trước lấy từ
+`memory/per-project/<p>/suite-runs.jsonl`. Luật baseline: `runtime/checks/15-visual-regression.md`.
 
 ### 🔬 Edge Cases & Exploratory (việc 10-11)
 
@@ -189,12 +212,12 @@ Bảng cơ bản trên cover workflow chung. Nhưng release-ready mobile app cò
 
 | Phân loại | Số việc | Avg AI thay được | Action plan |
 |---|---|---|---|
-| 🟢 **Skill này (v1.0) đã cover** | 5/26 | ~91% | Compliance check, code review, Figma fidelity |
-| 🟡 **Skill v1.1+ sẽ cover** | 7/26 | ~70% | i18n, states coverage, performance, a11y, security |
-| 🔵 **Cần tool ngoài** (Patrol, Firebase, Percy) | 8/26 | ~65% | E2E, visual regression, device matrix |
-| 🔴 **Cần human KHÔNG thay được** | 6/26 | ~10% | Sign-off, compliance, exploratory, IAP, push noti, migration |
+| 🟢 **Skill này (v1.6) đã cover** | 13/26 | ~85% | Static + Runtime + Visual + Figma fidelity + Widget tap + Device-First gate + API contract drift |
+| 🟡 **Skill v1.5+ sẽ cover** | 4/26 | ~70% | i18n full, states coverage automated, performance, analytics |
+| 🔵 **Cần tool ngoài** (Patrol full, Firebase, Percy) | 6/26 | ~65% | E2E phức tạp, device matrix thật, visual regression baseline |
+| 🔴 **Cần human KHÔNG thay được** | 4/26 | ~10% | Sign-off, GDPR compliance, exploratory, IAP sandbox |
 
-→ **Skill flutter-auto-test = bedrock layer**. Cặp với 2-3 tool ngoài → automate được ~70% workload. 30% còn lại vẫn cần tester thật (nhưng tập trung vào exploratory + sign-off, không phải chạy test case tay).
+→ **Skill flutter-auto-test = bedrock layer**. Cặp với 1-2 tool ngoài (Firebase Test Lab cho device matrix, Patrol cho long E2E) → automate được ~70% workload. 30% còn lại vẫn cần tester thật (nhưng tập trung vào exploratory + sign-off, không phải chạy test case tay).
 
 ---
 
@@ -310,7 +333,78 @@ Em CATCH 19+ design issues thay vì chỉ hardcode color. Áp dụng iOS HIG, Ma
 
 ---
 
+## 🏆 v1.5.0 — Device-First Gate bắt được API contract drift dev↔staging
+
+> **Case study thật — itg-mobile, 2026-06-04.** Loại bug mà đọc code, đọc spec, `flutter analyze` đều bó tay — chỉ runtime trên **đúng flavor** mới phơi ra.
+
+**Bối cảnh.** Wire xong API cho feature「チャット設定」(task 044 — 6 toggle auto-save: GET load + PATCH từng field). `flutter analyze` **sạch tuyệt đối, 0 issue**. api-doc của BE (bản 2026-06-04) mô tả field rõ ràng. Code map đúng từng field theo doc. Theo mọi tiêu chí "tĩnh" → **DONE**.
+
+**Cái bẫy.** Workflow cũ dừng ở đây và báo xong. Nhưng **STEP 0 — Device-First Gate** thấy iPhone 15 Pro đang booted → ép chạy runtime, cấm kết luận chỉ từ code.
+
+**Runtime bắt được gì** — chạy flavor `dev`, mở màn settings, đọc log thật:
+
+```
+[ChatSettings][get] OK data={ hide_auto_reply_default:0,
+  auto_confirm_all:0, auto_confirm_keyword:0, ... }      ← BE dev trả tên CŨ
+```
+
+Code (theo api-doc mới) lại đọc key `auto_read_all_messages`, `hide_auto_reply_in_chat`… → **không khớp → mọi toggle âm thầm về OFF**, và mỗi lần gạt sẽ PATCH một field mà BE dev không hiểu. **Vì sao static + đọc doc cùng miss:** api-doc mô tả BE **staging** (đã đổi tên field), còn BE **dev** vẫn deploy bản cũ. Hai môi trường lệch contract — *không dòng code nào sai, không dòng doc nào sai.*
+
+**Chuyển flavor `staging` → end-to-end xanh:**
+
+```
+[get]    OK data={ auto_read_all_messages:0, hide_auto_reply_in_chat:0, … }   ✅ khớp code
+[update] auto_read_all_messages value=true → POST .../update 200 → server=1   ✅ PATCH thật
+reopen → [get] OK auto_read_all_messages:1 → toggle render ON                 ✅ persistence
+toggle OFF → 200 → server=0                                                   ✅ restore sạch
+```
+
+**Value proposition.** Đây là **class bug mới** README chưa từng demo — không phải UI drift, không phải native config thiếu, mà **API contract lệch giữa các environment**. `flutter analyze` xanh, code đúng doc, spec đúng — nhưng app gọi sai backend. Chỉ "bật app thật, gọi API thật, đọc log thật, trên đúng flavor" mới thấy.
+
+| Tầng kiểm | Bắt được drift này? |
+|---|---|
+| `flutter analyze` / dart analyzer | ❌ code hợp lệ 100% |
+| Đọc api-doc / spec review | ❌ doc tả staging, không nói dev stale |
+| Static audit (hardcode / arch / icons) | ❌ sai layer |
+| **Runtime trên đúng flavor (Device-First Gate)** | ✅ **log thật phơi bày ngay** |
+
+→ Bằng chứng đầy đủ: GET/PATCH log + screenshot từng state lưu ở `~/.flutter-auto-test/artifacts/2026-06-04/`. Một lần nữa: **`analyze` sạch ≠ app đúng.**
+
+---
+
+## 🆕 v1.6.0 — API Contract Drift detection (tự động hoá case v1.5)
+
+v1.5 bắt drift bằng tay (em đọc log, soi field). v1.6 **tự động hoá** thành script — chạy 1 lệnh, ra verdict, exit code gác CI được.
+
+| Script mới (`runtime/scripts/`) | Bắt gì |
+|---|---|
+| `api-contract-audit.sh <log> --expect f1,f2` | field code **ĐỌC** mà API không trả (silent null) + field **PATCH** mà BE không echo (write no-echo) |
+| `flavor-parity.sh <devlog> <stglog>` | data-key lệch giữa **dev↔staging** (cross-env drift) |
+| `tap-element.sh "<text>" [--right]` | tap theo **bounds thật** từ hierarchy — hết trượt `tap.sh --xy` |
+| `stream-logs.sh --audit` | triage **non-2xx + exception** thay vì grep thô |
+
+**Chạy thật trên 2 log của session task-044** (không phải demo dựng):
+
+```
+# DEV (BE cũ) — api-contract-audit --expect <field code mới>
+🔴 SILENT NULL — code đọc nhưng API KHÔNG trả:
+   auto_read_all_messages, …, hide_auto_reply_in_chat
+   → deserialise = default (false), UI sai mà KHÔNG lỗi.
+
+# flavor-parity dev ↔ staging
+🔴 DRIFT  /api/mobile/chat/settings
+   chỉ ở dev:     auto_confirm_all, …, hide_auto_reply_default
+   chỉ ở staging: auto_read_all_messages, …, hide_auto_reply_in_chat
+exit=3
+```
+
+→ Cái em soi log bằng mắt ở v1.5, giờ 1 lệnh ra. Chi tiết: `runtime/checks/14-api-contract-drift.md`.
+
+---
+
 ## ✨ Skill catch được gì
+
+### 📄 STATIC layer (code-level, không cần app chạy)
 
 <table>
 <tr>
@@ -337,35 +431,130 @@ Em CATCH 19+ design issues thay vì chỉ hardcode color. Áp dụng iOS HIG, Ma
 <tr>
 <td>
 
-### 🎭 Figma Fidelity *(v1.1+)*
-- Đọc Figma spec qua MCP
-- So sánh fontSize/color/padding pixel-by-pixel
-- Flag drift giữa code và design
-
-</td>
-<td>
-
 ### 🧩 Icons Compliance
 - Material Icons → flag để thay bằng DS
 - Cupertino Icons → flag
 - Import `material.dart` không cần thiết
 
 </td>
-</tr>
-<tr>
 <td>
 
-### 🌐 i18n Check *(v1.1+)*
+### 🌐 i18n Check
 - Hardcode chuỗi tiếng Việt/Nhật
 - Thiếu key localization
 - Fallback không nhất quán
 
 </td>
+</tr>
+</table>
+
+### 📱 RUNTIME layer (v1.2+ — cần iOS Simulator / Android Emulator booted)
+
+<table>
+<tr>
+<td width="50%">
+
+### 🎭 Visual Figma Drift
+- Screenshot app vs Figma spec
+- Vision-based diff per element
+- Catch render drift static check miss
+
+</td>
+<td width="50%">
+
+### 💥 Runtime Exceptions
+- Stream `log stream` qua xcrun
+- Parse `RenderFlex overflow`, `setState after dispose`, `PlatformException`
+- Map về source file:line
+
+</td>
+</tr>
+<tr>
 <td>
 
-### 🎬 States Coverage *(v1.1+)*
-- Thiếu state `loading` / `error` / `empty` / `success`
-- Suy từ notifier transitions
+### 🔗 Deep Link Validation
+- Test URL routing không crash với invalid params
+- Catch missing `CFBundleURLTypes` / `intent-filter`
+- Universal Links / App Links config check
+
+</td>
+<td>
+
+### 🔔 Push & Edge Cases
+- Fake APNs payload — foreground/background/killed
+- Status bar override: low-battery, bad-signal
+- Cold launch state capture
+
+</td>
+</tr>
+<tr>
+<td>
+
+### 🎯 Widget-Level Tap (v1.3)
+- integration_test + Patrol templates
+- Tap by Key/Text/Type — KHÔNG fragile coordinate
+- CI-friendly (no native config required)
+
+</td>
+<td>
+
+### 🎬 States Coverage Runtime
+- Trigger thật loading/error/empty
+- Screenshot mỗi state → vision verify
+- Catch silent fail (skeleton không hiện, error text leak)
+
+</td>
+</tr>
+</table>
+
+### 🔬 VISUAL layer (v1.4+ — 10 design rules áp iOS HIG + Material + WCAG 2.2 AA)
+
+<table>
+<tr>
+<td width="50%">
+
+### 🌈 Contrast WCAG 2.2 AA
+- Text < 4.5:1, UI < 3:1 → FAIL
+- Auto compute từ screenshot pixel
+
+### 👆 Touch Target Size
+- Button < 44pt iOS / 48dp Android → mis-tap
+- Filter chip, icon button check
+
+### 🎯 Typography Hierarchy
+- Cùng weight+size cho khác role → no scan
+- Section title bằng body → flag
+
+### 🎨 Color Semantic Mapping
+- Random red/green cho non-semantic
+- Status badge color inconsistent
+
+### 🔄 UX Flow Anti-Patterns
+- Rate dialog too soon
+- Raw error text leak ("ECONNREFUSED")
+
+</td>
+<td width="50%">
+
+### 🔗 Content Preview
+- Raw URL hiển thị
+- No file icon, mid-word truncate
+
+### 🕐 Time Format Locale
+- MM/DD ambiguous (vs DD/MM)
+- Thiếu relative ("yesterday")
+
+### 📊 State Coverage Visual
+- Empty state quality (icon + CTA?)
+- Error state actionable không
+
+### ⚡ Active State Affordance
+- Selected item weak signal
+- Tab/filter active state mờ
+
+### 🌙 Dark Mode Coverage
+- Hardcode white bg → chói tối
+- Test `xcrun simctl appearance dark`
 
 </td>
 </tr>
@@ -386,13 +575,21 @@ cd flutter-auto-test-skill
 # 3. Restart Claude Code, sau đó trong bất kỳ project Flutter nào:
 ```
 
+**Static mode** (chỉ đọc code, không cần sim):
 ```
 /flutter-auto-test lib/features/auth/login_screen.dart
 ```
 
+**Runtime mode** (boot iOS Simulator / Android Emulator trước):
+```
+/flutter-auto-test --runtime LoginPage
+/flutter-auto-test --full LoginPage   # static + runtime + visual diff
+```
+
 Hoặc gõ tự nhiên:
 > *"audit cho anh màn hình LoginPage"*
-> *"check compliance file home_page.dart"*
+> *"test app trên simulator"* → runtime
+> *"screenshot app rồi compare Figma"* → visual diff
 > *"xem code khớp Figma chưa, URL: figma.com/design/.../?node-id=63-121"*
 
 ---
@@ -533,7 +730,7 @@ quirks:
 
 ## 📊 Ví dụ thực tế
 
-Audit **4 màn hình** của 1 app Flutter 170k dòng trong ngày đầu tiên:
+### Static audit ngày 1 — 4 màn hình của 1 app Flutter 170k dòng
 
 | Màn hình | Lines | Score | Hardcode | print() debug |
 |---|---|---|---|---|
@@ -543,15 +740,38 @@ Audit **4 màn hình** của 1 app Flutter 170k dòng trong ngày đầu tiên:
 | HomePage | 811 | 11/100 | 28 | 23 |
 | **Total** | **1,828** | **37.75 trung bình** | **77** | **41** |
 
-**Findings ngày 1**:
 - 77 hardcode colors → đề xuất extract `AppColors` (1 ngày work)
 - 41 `print()` debug statements → đề xuất migrate logger
 - Cross-screen pattern auto-promoted PROPOSED → TESTING (`pattern-2026-05-27-001`)
 - 1 false positive identified và add vào global FP database (`fp-001` SystemUiOverlayStyle exempt)
 
-**Expected sau khi fix Priority 1**: avg score 37.75 → **76.25** (+38.5 lift).
+[Full static reports →](./reports/2026-05-27/itg-mobile/)
 
-> [Full audit reports đây](./reports/2026-05-27/itg-mobile/) — bao gồm weekly summary và feedback demo.
+### Runtime layer — 1 screen, 19 findings (v1.4)
+
+Static audit chat list = 4-5 hardcode color. Runtime + visual audit cùng screen = **19 design issues**:
+
+🔴 **5 CRITICAL**:
+- iOS rate dialog hiện ngay cold launch STAGING build (UX flow anti-pattern)
+- 3 WCAG contrast FAIL: yellow+white 1.7:1, green+white 2.1:1, blue+white 2.4:1
+- Status badge color KHÔNG semantic (random red/green/yellow/blue cho user-defined status)
+- URL preview = raw text `"https://stg.lgram.jp/instagram/form-..."` truncate mid-word
+- Filter chips touch target ~20pt (below iOS HIG 44pt minimum)
+
+🟡 **8 SHOULD FIX**: typography hierarchy, time format ambiguous, weak active state, search bar layout asymmetric, etc.
+
+✅ **Dark mode confirmed fail**: `xcrun simctl appearance dark` → app vẫn hardcode white bg
+
+[Full deep visual audit →](./reports/2026-06-01/itg-mobile/_deep-visual-audit-chat-list.md)
+
+### Runtime catch bug static KHÔNG bao giờ catch được
+
+🔴 **Missing `CFBundleURLTypes` in Info.plist** trên itg-mobile:
+- Code Flutter có deep link handler hoàn chỉnh
+- Nhưng iOS native config thiếu URL scheme → OS reject URL khi user click marketing link
+- Static check chỉ đọc Dart code, không bao giờ thấy. Runtime test với `xcrun simctl openurl` → catch ngay turn đầu.
+
+→ Đây là **value proposition** của runtime layer.
 
 ---
 
@@ -560,48 +780,58 @@ Audit **4 màn hình** của 1 app Flutter 170k dòng trong ngày đầu tiên:
 ```
 flutter-auto-test-skill/
 ├── SKILL.md                          # Entry point — Claude đọc trước
-├── VERSION                           # Semantic version (1.0.1)
+├── VERSION                           # Semantic version (1.5.0)
 ├── CHANGELOG.md
 │
 ├── core/                             ┐
-│   ├── rules.yaml                    │  KNOWLEDGE LAYER
-│   ├── severity-matrix.yaml          │  Universal rules + thresholds
-│   ├── confidence-thresholds.yaml    │  (immutable per skill version)
+│   ├── rules.yaml                    │  STATIC KNOWLEDGE LAYER
+│   ├── severity-matrix.yaml          │
+│   ├── confidence-thresholds.yaml    │
 │   └── checks/                       │
 │       ├── 02-tokens-compliance.md   │
 │       ├── 03-architecture.md        │
 │       └── 04-icons-compliance.md    ┘
 │
+├── runtime/                          ┐ 🆕 v1.2+ RUNTIME LAYER
+│   ├── scripts/                      │  device-list, screenshot, launch-app,
+│   │                                 │  hierarchy, tap, deep-link,
+│   │                                 │  push-notification, stream-logs,
+│   │                                 │  status-bar, record-video, run-flow
+│   ├── maestro-flows/                │  YAML test flows
+│   ├── checks/                       │  09-visual-figma-drift,
+│   │                                 │  10-runtime-exceptions,
+│   │                                 │  11-states-coverage-runtime,
+│   │                                 │  12-deep-link-validation,
+│   │                                 │  13-deep-visual-audit (v1.4)
+│   ├── rules/visual/                 │  10 visual rules (WCAG, HIG, ...)
+│   ├── patrol-templates/             │  integration_test scaffolds (v1.3)
+│   ├── ci-templates/                 │  GitHub Actions workflow
+│   └── prompts/                      │  visual-compare, log-analyzer,
+│                                     │  figma-fidelity-engine
+│                                     ┘
+│
 ├── projects/                         ┐
 │   ├── _template.yaml                │  CONTEXT LAYER
 │   ├── itg-mobile.yaml               │  Per-project config
-│   └── lsite-mobile.yaml             │  (rule overrides, exceptions)
+│   └── lsite-mobile.yaml             │
 │                                     ┘
 ├── memory/                           ┐
 │   ├── false-positives.yaml          │  LEARNING LAYER
-│   ├── new-patterns.yaml             │  (FP db, proposed patterns,
-│   ├── tuning-history.md             │   per-screen quirks)
-│   ├── per-project/                  │
-│   │   └── itg-mobile/               │
-│   │       ├── overview.md           │
-│   │       └── screens/              │
-│   │           ├── LoginPage.yaml    │
-│   │           ├── HomePage.yaml     │
-│   │           └── _index.yaml       │
-│   └── cross-project-patterns/       │
-│       └── promoted.yaml             ┘
+│   ├── new-patterns.yaml             │
+│   ├── tuning-history.md             │
+│   ├── per-project/<p>/screens/      │
+│   └── cross-project-patterns/       ┘
 │
 ├── reports/                          ⚠ gitignored — local only
-│   └── YYYY-MM-DD/
-│       └── <project>/<screen>.md
+│   └── YYYY-MM-DD/<project>/<screen>.md
 │
-├── prompts/                          ┐
-│   ├── audit-screen.md               │  LLM PROMPTS
-│   ├── feedback-parser.md            │  (tách rời với checks)
+├── prompts/                          ┐  STATIC LLM PROMPTS
+│   ├── audit-screen.md               │
+│   ├── feedback-parser.md            │
 │   └── pattern-miner.md              ┘
 │
-└── scripts/                          ┐
-    ├── install.sh                    │  AUTOMATION
+└── scripts/                          ┐  AUTOMATION
+    ├── install.sh                    │
     ├── sync-obsidian.sh              │
     ├── audit.sh                      │
     └── mine-git-history.sh           ┘
@@ -665,7 +895,7 @@ notify:
 - [x] Pattern lifecycle (PROPOSED → TESTING)
 - [x] Manual feedback loop
 
-### v1.2 ─ Runtime Layer *(hiện tại)* 🆕
+### v1.2 ─ Runtime Layer *(done)*
 - [x] iOS Simulator control (xcrun simctl)
 - [x] Maestro integration (tap/swipe/UI hierarchy)
 - [x] Screenshot + vision analysis
@@ -676,16 +906,36 @@ notify:
 - [x] Visual Figma drift check
 - [x] Real-world bug caught: Missing URL scheme in itg-mobile
 
-### v1.3 ─ Figma + Coverage
-- [ ] Figma fidelity check qua MCP (full automation)
-- [ ] i18n check
-- [ ] States coverage (loading/error/empty/success) — static + runtime
-- [ ] Git history mining cron
-- [ ] CI integration qua GitHub Actions
+### v1.3 ─ Widget-Level Test *(done)*
+- [x] integration_test + Patrol templates (Mode SAFE + Mode Full)
+- [x] Tap by Key/Text/Type — no fragile coordinates
+- [x] CI templates: GitHub Actions 3-job workflow
+- [x] Verified end-to-end on itg-mobile (41 widgets found)
 
-### v1.2 ─ Spec & Contract
+### v1.4 ─ Deep Visual Audit *(shipped)* 🆕
+- [x] 10 visual rules (WCAG contrast, touch target, typography hierarchy,
+  color semantic, UX flow, content preview, time format, state coverage,
+  active state, dark mode)
+- [x] iOS HIG + Material Design + WCAG 2.2 AA enforcement
+- [x] Figma fidelity engine (URL → app diff)
+- [x] Real demo: 19 design findings on itg-mobile chat list (vs 4-5 static)
+
+### v1.5 ─ Device-First Gate *(shipped)* 🆕
+- [x] STEP 0 — Device-First gate: sim booted → runtime BẮT BUỘC, cấm kết luận UI chỉ từ đọc code
+- [x] Combined mode = default khi sim booted; cấm bắt user tự chụp/bấm
+- [x] Real catch: API contract drift dev↔staging (task 044 itg-mobile) — `analyze` sạch 0 issue vẫn lọt
+
+### v1.5+ ─ Coverage + Automation *(next)*
+- [ ] i18n check (hardcode VN/JP, RTL, locale date)
+- [ ] States coverage automated (loading/error/empty/success runtime probe)
+- [ ] Git history mining cron — auto detect bug patterns
+- [ ] CI integration đầy đủ (PR comment with findings)
+- [ ] Android emulator parity (hiện tại iOS-first)
+
+### v1.6 ─ API Contract + Spec *(hiện tại)* 🆕
+- [x] API contract drift (runtime log): silent-null + write-no-echo + cross-flavor parity
+- [x] Reliable `tap-element` (bounds-based) + `stream-logs --audit`
 - [ ] Spec compliance (markdown → code trace)
-- [ ] API contract check (OpenAPI → Dio calls)
 - [ ] State machine validation
 - [ ] Cross-file analysis
 
@@ -729,8 +979,9 @@ notify:
 Honest matters:
 
 - **❌ KHÔNG thay thế tester thật** — thay ~70% compliance work. Exploratory testing, UX feel, real-device quirks vẫn cần người.
-- **❌ KHÔNG phải runtime test** — verify code structure, KHÔNG verify app behavior khi chạy. Cặp với [`patrol`](https://patrol.leancode.co) cho E2E.
 - **❌ KHÔNG phải linter** — Dart analyzer + linter vẫn cần cho syntax/style. Skill này catch **semantic compliance** (design system, architecture, spec).
+- **❌ KHÔNG thay full E2E suite** — runtime layer test screen-by-screen với Maestro + Patrol templates, KHÔNG thay flow E2E phức tạp dài 20+ step. Cặp với chính [`patrol`](https://patrol.leancode.co) cho critical flows.
+- **❌ KHÔNG test trên device thật** — chỉ iOS Simulator + Android Emulator. Push noti background/killed state, IAP sandbox, OS-specific quirks vẫn cần device thật → Firebase Test Lab hoặc BrowserStack.
 - **❌ KHÔNG perfect** — false positive vẫn xảy ra. Cả ý nghĩa của FP database là làm cho FP xảy ra **chỉ MỘT lần**.
 
 ---

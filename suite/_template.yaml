@@ -1,0 +1,54 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# REGRESSION SUITE — copy to suite/<project>/<Screen>.yaml
+#
+# Every audit ends here. A finding you cannot re-check tomorrow is a finding you
+# will re-pay for in tokens. Cases below are replayed by:
+#     runtime/scripts/run-suite.sh <project>/<Screen>
+# ─────────────────────────────────────────────────────────────────────────────
+suite: UserInfoTab                      # tên suite (= thư mục baseline)
+project: itg-mobile                     # khớp tên trong projects/<project>.yaml
+project_path: /Volumes/hai/itg-mobile   # cần cho lane logic (flutter test)
+flavor: staging                         # optional — bỏ trống thì auto-detect app đang chạy
+figma: https://www.figma.com/design/ABC/Screen?node-id=63-121   # optional, để đối chiếu khi DRIFT
+
+defaults:
+  threshold: 1.0          # % pixel được phép khác trước khi gọi là DRIFT
+  tolerance: 12           # delta/kênh màu bỏ qua (anti-alias, nén)
+  width: 900              # bề rộng ảnh chụp — PHẢI khớp baseline
+  ignore_status_bar: true # đồng hồ/pin đổi giữa 2 lần chạy → luôn mask
+  settle: 1.5             # giây chờ animation lắng trước khi chụp
+  timeout: 360            # giây cho lane logic
+
+cases:
+  # ── VISUAL: pixel vs baseline. Dùng cho fidelity Figma / regression layout ──
+  - id: UI-01
+    lane: visual
+    desc: "Tab thông tin — trạng thái mặc định"
+    steps:                          # từ vựng CỐ ĐỊNH (không chạy shell tuỳ ý):
+      - launch_cold: com.wssv.itg.stg   # launch | launch_cold | deep_link
+      - wait: 3                         # wait (giây)
+      - tap_pct: [50, 92]               # tap_pct [x%,y%] | tap_text | tap_id
+      - wait: 1                         # type | back | swipe | status_bar
+    baseline: default.png           # → baselines/<project>/<suite>/default.png
+    # ignore: ["0,700,100%,60"]     # vùng động (thời gian tương đối, avatar random)
+
+  - id: UI-02
+    lane: visual
+    desc: "Empty state — không có dữ liệu"   # empty PHẢI có case riêng (bài học 1.9)
+    steps:
+      - deep_link: "itg://user/empty-fixture"
+      - wait: 2
+    threshold: 1.5
+
+  # ── LOGIC: assert programmatic, 0 token ảnh, chạy lại miễn phí ─────────────
+  - id: LG-01
+    lane: logic
+    desc: "Bật 自動確認 → nút Lưu enable"
+    test_file: integration_test/audit_user_info_test.dart
+    test_name: "toggle enables save"   # optional, chỉ để cảnh báo nếu không thấy trong output
+
+  # ── FLOW: maestro yaml có sẵn (deep link, smoke nav…) ─────────────────────
+  - id: FL-01
+    lane: flow
+    desc: "Deep link sai param không crash"
+    flow: runtime/maestro-flows/deep-link-validation.yaml

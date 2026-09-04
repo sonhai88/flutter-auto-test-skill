@@ -1,0 +1,27 @@
+# Suite khởi động cho itg-mobile — chạy được ngay, không đoán layout.
+# Lần đầu:  runtime/scripts/run-suite.sh itg-mobile/Smoke --update-baseline
+# Từ đó:    runtime/scripts/run-suite.sh itg-mobile
+suite: Smoke
+project: itg-mobile
+project_path: /Volumes/hai/itg-mobile
+flavor: staging          # bundle đang chạy trên sim (xem memory/per-project/itg-mobile/capability.yaml)
+
+defaults:
+  threshold: 1.0
+  tolerance: 12
+  width: 900
+  ignore_status_bar: true
+  settle: 2.0
+  stabilize: true        # chụp tới khi 2 frame trùng → màn còn animate ra UNSTABLE, không DRIFT giả
+
+cases:
+  - id: SM-01
+    lane: visual
+    desc: "Cold start → màn đầu tiên render đúng như baseline"
+    steps:
+      - launch_cold: com.wssv.itg.stg
+      - wait: 6
+    settle: 3.0
+
+  # Thêm case thật sau mỗi lần audit — xem suite/_template.yaml cho đủ từ vựng step,
+  # và runtime/checks/15-visual-regression.md cho luật baseline.
