@@ -16,7 +16,8 @@ if [ -z "$PROJECT" ] || [ ! -f "$PROJECT/pubspec.yaml" ]; then
   exit 1
 fi
 
-SKILL_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# scripts live at runtime/scripts/ → skill root is two levels up
+SKILL_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 log "📦 Setup integration_test for: $PROJECT"
 

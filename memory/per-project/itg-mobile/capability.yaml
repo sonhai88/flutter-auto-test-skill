@@ -1,0 +1,45 @@
+# itg-mobile — runtime capability matrix (cached by probe-capability.sh)
+# Probed 2026-06-09. Re-run ./runtime/scripts/probe-capability.sh if app changes.
+# Purpose: skip rediscovery — pick the right test lane immediately next session.
+
+device:
+  example_udid: "BCE7D895-6970-473D-8DAE-292ABBBA7520"   # iPhone 15 Pro, iOS 17.5
+  logical_size: "393x852"        # @3x → screenshot 1179x2556; point = px / 3
+  screenshot_scale: 3
+
+app:
+  package: instagram_app          # pubspec name (import 'package:instagram_app/...')
+  process: Runner                 # log predicate: process == "Runner"
+  bundles:
+    dev: com.wssv.itg.dev
+    staging: com.wssv.itg.stg
+    prod: com.wssv.itg.prod
+  # ⚠️ The sim was running STAGING (com.wssv.itg.stg) on 2026-06-09, not dev.
+  # ALWAYS confirm the running flavor (probe does this) before filtering logs /
+  # reasoning about data.
+
+a11y:
+  text_exposed: false             # 🔴 BLIND — proven 2026-06-09
+  evidence:
+    - "maestro assertVisible \"タグ編集\" → FAILED (XCUITest snapshot blind)"
+    - "idb hierarchy dump → only status-bar text nodes"
+  implication: >
+    Black-box tap-by-text / assertVisible / tap-element.sh ALL miss.
+    LOGIC → integration_test (in-process, find.text/byKey + expect).
+    TAP (quick/visual) → tap.sh --pct X Y (coords read from screenshot).
+    maestro point: "X,Y" is interpreted as LOGICAL POINTS (393x852), not pixels.
+
+test_harness:
+  integration_test: present        # integration_test/ + test_driver/ exist
+  patrol: "^3.13.0"                # in dev_dependencies
+  driver: test_driver/integration_test.dart   # basic (no screenshots)
+  note: >
+    flutter test integration_test/<f>.dart can hang on VM handshake (hung 12 min
+    2026-06-04). ALWAYS run via run-integration-test.sh (watchdog timeout 360s,
+    auto-flavor). For keystate screenshots use the extended driver template +
+    flutter drive.
+
+lanes:
+  logic: integration_test          # primary — a11y is blind
+  visual: screenshot (downscaled)  # --full only for Figma pixel-diff
+  quick_tap: tap.sh --pct

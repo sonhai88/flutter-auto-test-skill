@@ -51,6 +51,39 @@ BorderRadius\.all\(Radius\.circular\(\s*\d+
 ```
 Scale: `{4, 8, 12, 16, 24}` hoặc `BorderRadius.full` (cho avatar/chip).
 
+#### 2.5 Font weight bundle mismatch (render drift — STATIC bắt được)
+
+**Bài học 2026-06-10 (itg-mobile):** empty text dùng token `bodyMd`/`bodySm` = `w400`.
+`flutter analyze` SẠCH, weight đúng scale → static cũ coi là compliant. NHƯNG font
+bundle `HiraginoKakuGothicPro` ở `pubspec.yaml` chỉ khai báo **w300 + w600**. Flutter
+KHÔNG synthesize weight thiếu → request `w400` snap về asset gần nhất (`w300`, mảnh hơn).
+Một chỗ khác lại set `fontFamily: 'Hiragino Sans'` (font hệ thống, có w400 thật) →
+2 màn cùng "w400" trong code render **2 độ đậm khác nhau**. Đây là render drift mà
+CHỈ static-cross-pubspec hoặc pixel-diff empty-state mới thấy.
+
+**Detection (cross-reference pubspec ↔ code):**
+1. Parse `pubspec.yaml` block `fonts:` → map `{family → set(weight)}`.
+   - `weight: 300` → w300, `weight: 600` → w600, …
+2. Tìm `fontFamily` mặc định của app: grep `fontFamily:` trong `theme:`/`ThemeData(` (vd `lib/App.dart`).
+3. Với mỗi `TextStyle(... fontWeight: FontWeight.wNNN ...)` hoặc `.copyWith(fontWeight: …)`:
+   - Family hiệu lực = `fontFamily` set ngay tại style đó; KHÔNG có → family mặc định theme.
+   - Nếu family đó là **font bundle** (có trong pubspec) VÀ `wNNN ∉ bundled_weights[family]`
+     → **FLAG**: "render snap về weight gần nhất, KHÁC w khai báo".
+4. Token typography (`bodyMd=w400`, `label=w500`, …) cũng tính — vì chúng resolve qua
+   family mặc định. Liệt kê token-weight nào không có asset tương ứng.
+
+```bash
+# Recipe nhanh:
+scripts/check-fontweight-bundle.sh <project_root>
+```
+
+**Severity: warn** (không crash, nhưng sai design intent — đặc biệt empty/placeholder text).
+
+**Fix gợi ý (chọn 1, nhất quán toàn project):**
+- (a) Bổ sung asset weight thiếu vào `pubspec.yaml` (vd thêm w400 cho family bundle).
+- (b) Pin `fontFamily: 'Hiragino Sans'` (font hệ thống có đủ weight) cho text dùng weight thiếu.
+- ❌ ĐỪNG để mỗi màn tự chọn cách khác nhau → lại drift.
+
 ### Bước 3: Apply 4-gate filter
 
 For each candidate issue:

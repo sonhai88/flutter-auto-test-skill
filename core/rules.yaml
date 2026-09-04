@@ -39,6 +39,19 @@ rules:
     detection: |
       BorderRadius.circular(N) với N không thuộc scale
 
+  tokens-compliance.fontweight-bundle-mismatch:
+    check_file: checks/02-tokens-compliance.md
+    severity: warn
+    description: |
+      fontWeight khai báo trong code KHÁC weight render thật vì font bundle
+      (pubspec.yaml) thiếu asset cho weight đó → Flutter snap về weight gần nhất.
+      Class lỗi "analyze sạch nhưng render drift" — bài học itg-mobile 2026-06-10
+      (empty text w400 render thành w300 do HiraginoKakuGothicPro chỉ có w300/w600).
+    detection: |
+      Cross-reference pubspec.yaml fonts{family→weights} với fontFamily mặc định
+      theme + mọi TextStyle(fontWeight)/copyWith(fontWeight). Flag wNNN không có
+      asset cho family hiệu lực. Script: scripts/check-fontweight-bundle.sh
+
   # ─────────────── ARCHITECTURE ───────────────
   architecture.no-setstate-feature:
     check_file: checks/03-architecture.md

@@ -1,0 +1,63 @@
+// flutter-auto-test — integration_test template (LOGIC lane)
+//
+// Run:  flutter test integration_test/<file>.dart -d <udid> --flavor <flavor>
+//   or: ../skills/flutter-auto-test/runtime/scripts/run-integration-test.sh \
+//         <project> integration_test/<file>.dart   (auto-flavor + timeout)
+//
+// WHY integration_test (not maestro/tap-element): many Flutter apps do NOT expose
+// widget text to the iOS a11y tree, so black-box tap-by-text/assertVisible miss.
+// integration_test runs IN-PROCESS via the Dart VM and reads the widget tree
+// directly — find.text/find.byKey + expect() give reliable taps and HARD
+// assertions, replacing fragile coordinate taps and eyeballed screenshots.
+//
+// Placeholders: {{PROJECT_PACKAGE}} {{SCREEN_NAME}} {{NAV_LABEL}}
+//               {{TARGET_KEY}} {{EXPECTED_TEXT}} {{ROW_KEY}} {{N}}
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:{{PROJECT_PACKAGE}}/main.dart' as app;
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> boot(WidgetTester tester) async {
+    app.main();
+    // Give real network/init time to settle. Bump if first frame is slow.
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  }
+
+  group('{{SCREEN_NAME}}', () {
+    testWidgets('TC-01 happy path: <describe expected behaviour>',
+        (tester) async {
+      await boot(tester);
+
+      // 1) NAVIGATE — tap by visible text (works in-process even without a11y)
+      await tester.tap(find.text('{{NAV_LABEL}}'));
+      await tester.pumpAndSettle();
+
+      // 2) ACT — prefer byKey for stable targeting; add Key('...') in widgets
+      // await tester.tap(find.byKey(const Key('{{TARGET_KEY}}')));
+      // await tester.pumpAndSettle();
+
+      // 3) ASSERT — programmatic ground truth (no screenshot needed)
+      expect(find.text('{{EXPECTED_TEXT}}'), findsOneWidget);
+
+      // Examples of strong assertions:
+      // expect(find.byKey(const Key('{{ROW_KEY}}')), findsNWidgets({{N}}));  // list count
+      // expect(tester.widget<Switch>(find.byKey(const Key('toggle'))).value, isTrue);
+      // expect(find.text('エラー'), findsNothing);                          // no error state
+
+      // 4) OPTIONAL keystate screenshot (requires the extended driver +
+      //    `flutter drive`, see test_driver template). For pure logic, skip it.
+      // await binding.takeScreenshot('{{SCREEN_NAME}}-after');
+    });
+
+    testWidgets('TC-02 edge: empty / long text / invalid input / BR boundary',
+        (tester) async {
+      await boot(tester);
+      // Drive to the edge condition, then assert the UI reacts correctly.
+      // e.g. expect(find.text('0件'), findsOneWidget);  // empty state
+    });
+  });
+}
