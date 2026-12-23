@@ -100,12 +100,7 @@ def run_step(step, dry=False):
         cmd, timeout = [S("status-bar.sh"), str(val)], 60
     elif kind == "swipe":
         frm = val.get("from", [50, 80]); to = val.get("to", [50, 30])
-        flow = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"swipe-{int(time.time()*1000)}.yaml")
-        if not dry:
-            with open(flow, "w") as f:
-                f.write('appId: "*"\n---\n- swipe:\n'
-                        f'    start: "{frm[0]}%,{frm[1]}%"\n    end: "{to[0]}%,{to[1]}%"\n')
-        cmd, timeout = ["maestro", "test", flow], 90
+        cmd, timeout = [S("swipe.sh"), *map(str, frm), *map(str, to)], 90
     else:
         return 1, (f"unknown step {kind!r} — allowed: wait/launch/launch_cold/"
                    "deep_link/tap_pct/tap_text/tap_id/type/back/status_bar/swipe")

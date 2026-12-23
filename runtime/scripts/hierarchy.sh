@@ -20,9 +20,9 @@ log "🌳 Reading UI hierarchy via Maestro..."
 
 if [ $SAVE -eq 1 ]; then
   OUTPUT=$(timestamp_file "hierarchy" "json")
-  maestro hierarchy > "$OUTPUT" 2>/dev/null
+  mst hierarchy > "$OUTPUT" 2>/dev/null
   log "Saved → $OUTPUT"
   echo "$OUTPUT"
 else
-  maestro hierarchy 2>/dev/null
+  mst hierarchy 2>/dev/null
 fi

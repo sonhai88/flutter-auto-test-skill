@@ -1,0 +1,123 @@
+// Công thức widget test — mỗi đoạn canh một loại lỗi mà `flutter analyze` không thấy.
+// Chạy được nguyên file (Flutter 3.29): chép vào test/, xoá phần không cần.
+// Giải thích và các bẫy còn lại: runtime/checks/18-widget-test-patterns.md
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  // 1. Tràn chỉ lộ ở máy hẹp / chữ hệ thống to
+  for (final width in [320.0, 390.0, 430.0]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('không tràn ở ${width}pt, chữ x$scale', (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MaterialApp(
+          home: MediaQuery.withClampedTextScaling(
+            minScaleFactor: scale,
+            maxScaleFactor: scale,
+            child: const Scaffold(body: Row(children: [
+              Expanded(child: Text('Tên người gửi rất dài rất dài rất dài', overflow: TextOverflow.ellipsis)),
+              Text('12:34'),
+            ])),
+          ),
+        ));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  // 2. Ảnh hỏng: flutter_test chặn mạng nên mọi NetworkImage đều 400
+  testWidgets('ảnh hỏng hiện phần dự phòng', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Image.network('https://example.invalid/a.png', errorBuilder: (_, __, ___) => const Text('dự phòng')),
+    ));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(find.text('dự phòng'), findsOneWidget);
+  });
+
+  // 3. Đua lệnh: Completer giữ lệnh đầu lơ lửng
+  testWidgets('bấm hai lần chỉ gửi một lần', (tester) async {
+    final pending = Completer<void>();
+    var calls = 0;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: _Send(onSend: () { calls++; return pending.future; }))));
+    await tester.tap(find.text('Gửi'));
+    await tester.tap(find.text('Gửi'));
+    await tester.pump();
+    expect(calls, 1);
+    pending.complete();
+    await tester.pump();
+    await tester.tap(find.text('Gửi'));
+    expect(calls, 2);
+  });
+
+  // 4. Clipboard: giả kênh nền tảng
+  testWidgets('sao chép đúng chuỗi', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(MaterialApp(home: TextButton(
+      onPressed: () => Clipboard.setData(const ClipboardData(text: 'https://a.b/c')), child: const Text('Copy'))));
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+    expect(copied, 'https://a.b/c');
+  });
+
+  // 5. Màn có Timer.periodic: pumpAndSettle treo, phải chờ tay
+  testWidgets('chờ tới khi thấy', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: _Clock()));
+    await pumpUntil(tester, find.text('3'));
+    expect(find.text('3'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // 6. Finder đếm đôi khi route cũ còn trong cây; .icon không khớp widgetWithText
+  testWidgets('nút .icon', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: FilledButton.icon(onPressed: () {}, icon: const Icon(Icons.add), label: const Text('Thêm')))));
+    debugPrint('widgetWithText(.icon) = ${find.widgetWithText(FilledButton, 'Thêm').evaluate().length}');
+    expect(find.text('Thêm'), findsOneWidget);
+  });
+}
+
+Future<void> pumpUntil(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 10)}) async {
+  for (var waited = Duration.zero; waited < timeout; waited += const Duration(milliseconds: 100)) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  fail('Quá $timeout vẫn không thấy $finder');
+}
+
+class _Send extends StatefulWidget {
+  const _Send({required this.onSend});
+  final Future<void> Function() onSend;
+  @override
+  State<_Send> createState() => _SendState();
+}
+class _SendState extends State<_Send> {
+  bool busy = false;
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () async { if (busy) return; busy = true; await widget.onSend(); busy = false; },
+    child: const Text('Gửi'));
+}
+class _Clock extends StatefulWidget {
+  const _Clock();
+  @override
+  State<_Clock> createState() => _ClockState();
+}
+class _ClockState extends State<_Clock> {
+  int n = 0;
+  late final Timer timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => n++));
+  @override
+  void initState() { super.initState(); timer; }
+  @override
+  void dispose() { timer.cancel(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Text('$n');
+}

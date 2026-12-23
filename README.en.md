@@ -6,7 +6,7 @@
 
 **Verify Figma fidelity · Design system compliance · Architecture rules** — all from a Claude Code skill that learns from your feedback and gets sharper every audit.
 
-[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](./CHANGELOG.md)
 [![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)](https://flutter.dev)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-D97757?logo=anthropic)](https://docs.anthropic.com/en/docs/claude-code/skills)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](#license)

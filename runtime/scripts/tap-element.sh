@@ -37,7 +37,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 HIER=$(timestamp_file "hierarchy" "json")
-maestro hierarchy > "$HIER" 2>/dev/null
+mst hierarchy > "$HIER" 2>/dev/null
 
 COORDS=$(python3 - "$HIER" "$QUERY" "$INDEX" "$RIGHT" "$RIGHT_INSET" <<'PY'
 import sys, json, re
@@ -104,4 +104,4 @@ appId: "*"
 - tapOn:
     point: "${X},${Y}"
 EOF
-maestro test "$FLOW" 2>&1 | tail -3
+mst_flow "$FLOW" 3

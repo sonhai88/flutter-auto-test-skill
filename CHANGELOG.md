@@ -1,5 +1,93 @@
 # Changelog
 
+## [2.3.0] - 2026-12-23
+
+### Added — TIN ĐƯỢC KẾT QUẢ: đúng máy, đúng app, test thật sự canh được bug
+
+Gom từ gần 3 tháng test hằng ngày trên nhiều app Flutter. Thời gian mất nhiều nhất không
+phải vì bug khó, mà vì tin nhầm: tap rơi vào app của phiên khác, tap trượt mà script báo
+OK, test xanh cả khi bug còn nguyên, code thử lọt vào bản build.
+
+- `runtime/scripts/device-guard.sh`: chặn khi nhiều máy mà chưa ghim, phiên khác đang giữ
+  máy, hoặc app ở trên cùng không phải app đang test.
+- `FAT_DEVICE=<udid|serial>`: ghim máy cho mọi script.
+- `tap.sh --verify`, `swipe.sh`: exit 4 khi màn không đổi. Lấy mốc sau khi màn đứng yên và
+  bỏ qua thanh home (nó tự đổi màu khi chạm, tap trượt vẫn ra 0.245%).
+- `scripts/red-green.sh`: bỏ fix ra trong worktree tạm và đòi test phải đỏ.
+- `scripts/affected-tests.py`: đi theo import để chọn đúng test; in file không test nào chạm tới.
+- `scripts/temp-hack.sh`: ép tạm rồi trả về từng byte; `done-gate.sh` chặn nếu quên.
+- `runtime/scripts/measure-box.py`: đo kích thước thật theo pt, so với thiết kế.
+- `runtime/scripts/flash-frames.py`: tìm cú nháy trong video, phân biệt với chuyển màn.
+- Check 18 (widget test) và check 19 (phiên máy ảo), kèm file mẫu chạy được
+  `patrol-templates/widget-test-recipes.dart.template`.
+
+### Fixed
+
+- **Tap/gõ hỏng vẫn được tính là PASS**: `maestro … | tail` nuốt exit code. Suite cũ có thể
+  đã xanh giả; nên chạy lại một lượt.
+- **Maestro chọn nhầm máy** khi iOS và Android cùng bật: mọi lệnh giờ kèm `--device`.
+- `--pct` với số lẻ làm maestro crash. iOS giờ đi qua `idb` khi có, nhanh hơn hẳn.
+- `type-text.sh`: hết rơi ký tự, nhận chuỗi bắt đầu bằng `-`, báo lỗi rõ với chữ ngoài ASCII.
+
+## [2.2.0] - 2026-09-29
+
+### Added — TEST VỚI SERVER THẬT: dò trước, kiểm sau, dọn cuối
+
+Graduate từ phiên ghép chat lsite-mobile (31/42 endpoint, test trọn luồng trên
+iOS + Android). Các check trước chỉ soi app và log của app. Phiên này cho thấy
+nhiều lỗi nằm ở **khoảng giữa app và server thật**, mà không check nào chạm tới:
+
+**Trước khi code — spec nói một đằng, server làm một nẻo.** 9 chỗ lệch, trong đó
+`reply_message.created_at: null` làm hỏng cả trang tin. Lỗi này chỉ lộ ra sau
+khi đã code xong và gửi tin trả lời trên máy thật.
+→ `runtime/scripts/api-spec-probe.py`: đọc OpenAPI, gọi thật mọi GET của một tag
+(qua curl — Python python.org thiếu cert), so từng field: 5xx kèm file:line,
+`NULL-NEST` (cùng key: có giá trị chỗ này, null ở nhánh lồng nhau), sai kiểu,
+mã ngoài danh sách trong description (`type` 16/18 dù không có `enum`), trộn
+định dạng thời gian **giữa các endpoint**, HTML thô, UNDOC gộp theo object cha.
+Chạy lại trên lsite: bắt đủ 6/6 lỗi hôm đó phải tìm tay, mất khoảng 15 giây.
+→ `runtime/checks/16-api-spec-reality.md` + bước **R-API** trong SKILL.md.
+
+**Trong khi test — UI nói "đã lưu" không chứng minh gì.** Có lần server đã lưu tin
+trả lời mà app vẫn báo `未送信`. Nhìn một phía thì kết luận sai.
+→ `runtime/scripts/test-ledger.sh verify`: đọc lại server sau mỗi thao tác ghi.
+
+**Sau khi test — dữ liệu dev bẩn dần.** Mở hội thoại là `mark-as-read`, vuốt là
+bookmark hoặc ẩn. 9 thao tác ghi trong một phiên, không ai nhớ hết.
+→ `test-ledger.sh add/revert/report`: ghi sổ kèm lệnh trả lại, cuối phiên trả
+ngược thứ tự, báo rõ cái không trả lại được. Thành bước **R5.5** và **R9**.
+
+**Checklist dữ liệu thật + bẫy nhập liệu** → `runtime/checks/17-real-data-edges.md`.
+Checklist 12 dòng, mỗi dòng gắn một lỗi thật: parse lồng nhau, nhảy tới bản ghi
+chưa tải (nhảy theo `maxScrollExtent` rơi trượt), badge toàn cục vs đang lọc, 5xx
+in nguyên văn lên toast… Kèm bảng bẫy của idb/adb/maestro: không gõ được CJK,
+bàn phím Android không đóng, popup stylus.
+
+→ `runtime/scripts/pair-shots.py`: ghép 2–4 ảnh trước/sau thành 1 ảnh để đọc một lần.
+→ `memory/per-project/lsite-mobile/`: quirks API + cách lái thiết bị của project.
+
+## [2.1.0] - 2026-09-08
+
+### Added — ĐÓNG 2 ĐẦU CỦA VÒNG code → test → fix
+
+v2.0 lo rất kỹ khúc GIỮA (chạy test thế nào cho rẻ). Nhưng bug lặp lại của các session
+thật không nằm ở đó — nằm ở 2 đầu:
+
+**Đầu vào: verify nhầm tầng.** `flutter analyze` sạch được coi là bằng chứng cho những thứ
+nó không nhìn thấy → Kotlin conflicting overload (build fail 16'), font w400 snap w300,
+40 API call lúc mở màn, placeholder "audit sau" render sai design.
+→ `scripts/verify-plan.sh`: đọc `git diff` → in tầng verify tối thiểu + lệnh copy-paste
+(native / font-bundle / network-cost / visual / logic / placeholder / platform-gate / format-churn).
+Vào SKILL.md thành **STEP -1 — VERIFY LAYER ROUTER** (bảng "diff chạm gì → analyze thấy không → verify bằng gì").
+
+**Đầu ra: báo xong quá sớm.** 2 lần đổi Redmine sang Fix done trong khi code còn ở working
+tree (2 lần) → QA build từ remote → test bản cũ → NG oan, mất thêm 1 vòng.
+→ `scripts/done-gate.sh`: working tree sạch · HEAD đã trong `origin/<branch>` · chuỗi fix có
+trong ref remote · không còn dấu vết test tạm (`TEMP VERIFY`, entry-point probe,
+`Generated.xcconfig` trỏ file đã xoá — gitignored nên `git status` sạch mà build vẫn chết,
+hook `.off`) · APK/IPA build SAU commit cuối. Exit≠0 = chưa được nói xong.
+Vào SKILL.md thành **STEP CUỐI — DONE GATE** + 2 dòng CẤM mới.
+
 ## [2.0.0] - 2026-09-04
 
 ### Added — REGRESSION SUITE: audit hôm nay = test ngày mai 🔁

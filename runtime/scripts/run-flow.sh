@@ -27,7 +27,7 @@ log "📸 Screenshots → $SCREENSHOTS_DIR"
 
 # Maestro saves screenshots into current directory via takeScreenshot command,
 # so cd into screenshots dir to keep them organized
-( cd "$SCREENSHOTS_DIR" && maestro test "$FLOW" )
+( cd "$SCREENSHOTS_DIR" && mst test "$FLOW" )
 
 EXIT_CODE=$?
 log "Flow done (exit=$EXIT_CODE)"

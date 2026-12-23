@@ -8,7 +8,7 @@
 
 > *"`flutter analyze`: No issues found." — và app vẫn gọi sai backend. Skill này tồn tại cho đúng khoảnh khắc đó.*
 
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](./CHANGELOG.md)
 [![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)](https://flutter.dev)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-D97757?logo=anthropic)](https://docs.anthropic.com/en/docs/claude-code/skills)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](#license)
@@ -218,6 +218,22 @@ Bảng cơ bản trên cover workflow chung. Nhưng release-ready mobile app cò
 | 🔴 **Cần human KHÔNG thay được** | 4/26 | ~10% | Sign-off, GDPR compliance, exploratory, IAP sandbox |
 
 → **Skill flutter-auto-test = bedrock layer**. Cặp với 1-2 tool ngoài (Firebase Test Lab cho device matrix, Patrol cho long E2E) → automate được ~70% workload. 30% còn lại vẫn cần tester thật (nhưng tập trung vào exploratory + sign-off, không phải chạy test case tay).
+
+---
+
+## 🆕 v2.3.0 — Tin được kết quả
+
+| Câu hỏi | Lệnh |
+|---|---|
+| Có đang chạm đúng máy, đúng app không? | `runtime/scripts/device-guard.sh --project <app> --app "<tên>"` |
+| Cú tap có tác dụng thật không? | `runtime/scripts/tap.sh --pct 50 38.5 --verify` → exit 4 nếu màn không đổi |
+| Diff này cần chạy test nào? | `scripts/affected-tests.py --repo <app> --run` |
+| Test có thật sự canh được bug không? | `scripts/red-green.sh --test … --src …` → bỏ fix ra phải đỏ |
+| Có khớp thiết kế không? | `runtime/scripts/measure-box.py full.png --width 390 --at 195,120 --expect 358x38` |
+| "Nó nháy một cái" | `runtime/scripts/flash-frames.py rec.mp4 --band 0,0.06` |
+| Cần sửa tạm code để thử? | `scripts/temp-hack.sh begin <file>` … `restore` |
+
+Cần thêm: [`idb`](https://fbidb.io) cho iOS (không có thì tự quay về Maestro), `ffmpeg` cho video.
 
 ---
 

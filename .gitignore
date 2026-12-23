@@ -1,6 +1,10 @@
 # Reports — local only, không commit
 reports/
 
+# Ghi chú API / id dữ liệu thử của app private — repo này PUBLIC
+memory/per-project/lsite-mobile/
+memory/per-project/*/suite-runs.jsonl
+
 # OS
 .DS_Store
 Thumbs.db
