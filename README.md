@@ -71,4 +71,4 @@ Luật kiểm code mặc định viết theo Riverpod, Dio, GoRouter và một d
 - [Chi tiết](./docs/CHI-TIET.md): bộ lọc báo nhầm, cấu hình, lộ trình
 - [CHANGELOG](./CHANGELOG.md)
 
-MIT · [@sonhai88](https://github.com/sonhai88)
+[MIT](./LICENSE) · [@sonhai88](https://github.com/sonhai88)

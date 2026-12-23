@@ -72,4 +72,4 @@ The default code rules assume Riverpod, Dio, GoRouter and one particular design 
 - [Details](./docs/DETAILS.en.md): false-positive filtering, configuration, roadmap
 - [CHANGELOG](./CHANGELOG.md) (Vietnamese)
 
-MIT · [@sonhai88](https://github.com/sonhai88)
+[MIT](./LICENSE) · [@sonhai88](https://github.com/sonhai88)
