@@ -2,11 +2,10 @@
 
 # 🔍 flutter-auto-test-skill
 
-### AI auditor cho Flutter — STATIC + RUNTIME, thay 70% workload tester, catch bug mà `flutter analyze` thề là không có
+### `flutter analyze` báo sạch. App vẫn hỏng. Skill này tìm ra chỗ hỏng.
 
-**Đọc code · Bật app trên simulator thật · Screenshot · Tap · Đọc log · Diff Figma từng pixel.** Static bắt hardcode color, architecture, icons. Runtime bắt cái static mù: render drift, exception lúc chạy, deep-link chết, **và API contract lệch giữa dev↔staging** — thứ mà code sạch + spec đúng vẫn giấu. Mỗi audit học từ feedback của anh → sắc hơn, ít false-positive hơn sau mỗi lần.
-
-> *"`flutter analyze`: No issues found." — và app vẫn gọi sai backend. Skill này tồn tại cho đúng khoảnh khắc đó.*
+Một skill cho Claude Code, test app Flutter theo cách một tester làm:<br>
+mở máy ảo, bấm thử, đọc log, đo từng khối so với Figma, rồi chỉ ra dòng code gây lỗi.
 
 [![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](./CHANGELOG.md)
 [![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)](https://flutter.dev)
@@ -17,6 +16,30 @@
 🌐 **[Tiếng Việt](./README.md)** · [English](./README.en.md)
 
 </div>
+
+---
+
+## Nó bắt được gì mà `analyze` không thấy
+
+- **Trường API trả về không như code tưởng.** Màn hiện 0đ hoặc trống trơn, không một dòng lỗi.
+- **Giao diện lệch thiết kế.** Ô tìm cao 41.7pt thay vì 38: nhìn ảnh thì giống, đo mới ra.
+- **Lỗi chỉ có lúc chạy.** Tràn chữ ở máy hẹp, deep link chết khi app đang tắt, màn nháy đen một phần tư giây.
+- **Thứ hôm qua còn đúng.** Mỗi lần kiểm được lưu thành suite, lần sau chạy lại bằng một lệnh và báo đúng chỗ vừa gãy.
+
+## Vì sao tin được kết quả
+
+Test xanh chưa chắc là đúng, nên skill tự nghi ngờ chính nó:
+
+- Bỏ bản fix ra, test **phải đỏ**. Vẫn xanh thì test đó không canh được gì.
+- Bấm xong mà màn hình không đổi thì tính là **hỏng**, không phải "đã bấm".
+- Sai máy ảo hoặc sai app thì **dừng**, trước khi chạm vào bất cứ thứ gì.
+- Code còn nằm ở máy, chưa push thì **chưa được báo xong**.
+
+Anh bảo "chỗ này không phải lỗi" một lần, nó ghi lại và lần sau không báo nữa.
+
+**Nó không thay được tester.** Cảm nhận khi dùng, thử lung tung để tìm lỗi lạ, và quyết định có phát hành hay không vẫn là việc của người.
+
+→ [Cài và chạy thử](#-quick-start)
 
 ---
 
@@ -46,7 +69,7 @@ Skill AI code review hiện có hay fail vì 1 trong 3 lý do:
 
 Trước khi build skill, em bóc tách workload tester mobile thành **26 đầu việc cụ thể**. Mỗi việc đánh giá mức AI thay được + công cụ cần.
 
-> **Số liệu thật**: AI thay được **~70% workload tổng**, KHÔNG phải 100%. 30% còn lại = exploratory + sign-off + compliance + real device quirks → vẫn cần người.
+> **Ước lượng của tác giả, chưa đo**: AI thay được **~70% workload tổng**, KHÔNG phải 100%. 30% còn lại = exploratory + sign-off + compliance + real device quirks → vẫn cần người.
 
 ### 🧠 Knowledge & Documentation (việc 1-4)
 

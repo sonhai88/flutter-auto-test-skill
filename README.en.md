@@ -2,9 +2,10 @@
 
 # 🔍 flutter-auto-test-skill
 
-### AI auditor for Flutter — replace 70% of QA workload
+### `flutter analyze` says clean. The app is still broken. This skill finds where.
 
-**Verify Figma fidelity · Design system compliance · Architecture rules** — all from a Claude Code skill that learns from your feedback and gets sharper every audit.
+A Claude Code skill that tests Flutter apps the way a tester does:<br>
+it opens the simulator, taps through, reads the logs, measures against Figma, then points at the line of code.
 
 [![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](./CHANGELOG.md)
 [![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)](https://flutter.dev)
@@ -15,6 +16,32 @@
 🌐 [Tiếng Việt](./README.md) · **[English](./README.en.md)**
 
 </div>
+
+---
+
+## What it catches that `analyze` can't
+
+- **API fields that aren't what the code expects.** The screen shows 0 or nothing at all, with no error anywhere.
+- **UI that drifts from the design.** A search box 41.7pt tall instead of 38: it looks right until you measure it.
+- **Bugs that only exist at runtime.** Text overflow on narrow phones, deep links that die on cold start, a quarter-second black flash.
+- **Things that worked yesterday.** Every check is saved to a suite. One command replays it and names what just broke.
+
+## Why you can trust the result
+
+A green test isn't proof, so the skill doubts itself:
+
+- Take the fix out and the test **must go red**. If it stays green, it wasn't guarding anything.
+- A tap that changes nothing on screen counts as a **failure**, not as "tapped".
+- Wrong simulator or wrong app in front: it **stops** before touching anything.
+- Code that isn't pushed yet is **not done**.
+
+Tell it once that something isn't a bug, and it remembers.
+
+**It does not replace a tester.** How the app feels, exploratory testing, and the call to ship still belong to a person.
+
+→ [Quick start](#-quick-start)
+
+> The [Vietnamese README](./README.md) is the most up to date; some sections below describe earlier versions.
 
 ---
 
@@ -44,7 +71,7 @@ Existing AI code review skills break for one of three reasons:
 
 Before building this skill, we broke down a mobile tester's workload into **26 concrete tasks**. Each task is rated by how much AI can replace + what tools are needed.
 
-> **Honest numbers**: AI replaces **~70% of total workload**, NOT 100%. The remaining 30% = exploratory + sign-off + compliance + real-device quirks → still needs a human.
+> **Author's estimate, not a measurement**: AI replaces **~70% of total workload**, NOT 100%. The remaining 30% = exploratory + sign-off + compliance + real-device quirks → still needs a human.
 
 ### 🧠 Knowledge & Documentation (tasks 1-4)
 
